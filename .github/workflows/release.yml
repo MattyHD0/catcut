@@ -4,6 +4,8 @@
 # that version with a "v" in front (Cargo.toml 1.2.3 → tag v1.2.3), or the workflow fails
 # before building anything.
 #
+# - Pushing a tag v<version> (git tag v1.2.3 && git push origin v1.2.3) creates the release,
+#   with notes generated from the commits, and uploads the packages to it.
 # - Publishing a release (Releases → Draft a new release → Publish) builds it and uploads
 #   catcut-v<version>-<platform>.zip / .tar.gz to that release.
 # - "Run workflow" on the Actions tab builds the same packages as downloadable artifacts only.
@@ -11,6 +13,8 @@
 name: Release
 
 on:
+  push:
+    tags: ['v*']
   release:
     types: [published]
   workflow_dispatch:
@@ -27,6 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,15 +44,33 @@ jobs:
             echo "::error file=Cargo.toml::The version \"$version\" isn't a semantic version (X.Y.Z)."
             exit 1
           fi
-          if [ "${{ github.event_name }}" = "release" ]; then
-            tag="${{ github.event.release.tag_name }}"
+          case "${{ github.event_name }}" in
+            release) tag="${{ github.event.release.tag_name }}" ;;
+            push) tag="${{ github.ref_name }}" ;;
+            *) tag="" ;;
+          esac
+          if [ -n "$tag" ]; then
             if [ "$tag" != "v$version" ]; then
               echo "::error::The release tag \"$tag\" doesn't match Cargo.toml: it should be \"v$version\". Change the version in Cargo.toml or use that tag."
               exit 1
             fi
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Version: $version"
+
+      - name: Create the release for the pushed tag
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists."
+          else
+            gh release create "$TAG" --verify-tag --title "CatCut $TAG" --generate-notes
+          fi
 
   build:
     name: ${{ matrix.platform }}
@@ -124,8 +147,8 @@ jobs:
           path: ${{ steps.package.outputs.file }}
 
       - name: Upload to the release
-        if: github.event_name == 'release'
+        if: needs.version.outputs.tag != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.package.outputs.file }}" --clobber
+        run: gh release upload "${{ needs.version.outputs.tag }}" "${{ steps.package.outputs.file }}" --clobber
