@@ -1,0 +1,27 @@
+[package]
+name = "catcut"
+version = "1.0.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+eframe = "0.38.1"
+egui = "0.38.1"
+egui_extras = { version = "0.38.1", default-features = false, features = ["svg"] }
+lzma-rs = "0.3.0"
+rfd = "0.18.0"
+rodio = { version = "0.23.0", default-features = false, features = ["playback"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+tar = "0.4.47"
+# Descarga de FFmpeg. HTTPS con rustls + ring: Rust puro salvo un poco de C/ensamblador que compila
+# sin herramientas extra (aws-lc, el proveedor por defecto, necesita CMake).
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+# Dibujan el ícono desde el SVG y lo incrustan en el .exe.
+resvg = { version = "0.50.0", default-features = false }
+winresource = "0.1"

@@ -1,0 +1,302 @@
+# CatCut: textos de la interfaz en español.
+#
+# Para añadir un idioma: copia en.lang (el archivo de referencia) como <código>.lang (por ejemplo
+# pt.lang), cambia @code y @name y traduce lo que va después de cada "=". Deja igual las claves y
+# los {nombres}. Ponlo en esta carpeta para incluirlo al compilar, o en una carpeta "lang" junto a
+# catcut.exe. Una clave que falte se muestra en inglés.
+
+@code = es
+@name = Español
+
+# ---------- Barra superior y apertura de archivos ----------
+top.open_file = Abrir archivo…
+top.or_drop = o arrastra un archivo a la ventana
+top.advanced = Modo avanzado
+top.advanced_hint = Muestra todas las opciones: información del archivo, modo de corte, encuadre, códec, velocidad, audio y el comando de FFmpeg
+top.language = Idioma
+open.dialog_title = Abrir video, audio o imagen
+open.filter_media = Video, audio e imagen
+open.filter_all = Todos los archivos
+open.need_ffmpeg = Primero hay que descargar FFmpeg (o elegir la carpeta donde ya lo tienes).
+open.busy = Espera a que termine la exportación antes de abrir otro archivo.
+empty.drop_here = Arrastra aquí un video, audio o imagen
+empty.formats = MP4, MKV, MOV, WEBM, MP3, WAV, FLAC, PNG, JPG, WEBP y más
+drop.release = Suelta para abrir
+preview.audio_file = Archivo de audio
+preview.loading = Cargando…
+
+# ---------- Nombre propuesto para el archivo de salida ----------
+file.default_name = salida
+file.suffix_cut = _recorte
+file.suffix_converted = _convertido
+
+# ---------- Comunes ----------
+common.cancel = Cancelar
+common.save = Guardar
+common.quality = calidad
+
+# ---------- Tipos de archivo ----------
+kind.video = Video
+kind.audio = Audio
+kind.image = Imagen
+
+# ---------- Información del archivo (modo avanzado) ----------
+section.file = Archivo
+info.type = Tipo
+info.duration = Duración
+info.resolution = Resolución
+info.fps = Fotogramas/s
+info.codec = Códec
+info.size = Tamaño
+info.bitrate = Bitrate
+info.container = Contenedor
+channels.mono = mono
+channels.stereo = estéreo
+channels.count = {n} canales
+
+# ---------- Recorte (A–B) ----------
+section.cut = Recorte
+cut.start = Inicio A
+cut.end = Final B
+cut.set_here_i = Fijar aquí (I)
+cut.set_here_o = Fijar aquí (O)
+cut.duration = Duración
+cut.reset = Restablecer
+mode.title = Modo de corte
+mode.fast = Rápido (sin recodificar)
+mode.fast_hint = Instantáneo y sin pérdida. El corte se ajusta al fotograma clave más cercano.
+mode.precise = Preciso (recodifica)
+mode.precise_hint = Corta en el fotograma exacto. Tarda más y vuelve a comprimir.
+mode.forced = El tamaño o el encuadre cambiaron: el video se recodifica.
+
+# ---------- Reproducción y línea de tiempo ----------
+player.play = Reproducir
+player.pause = Pausa
+player.space = Espacio
+player.play_cut = Ver recorte A–B
+player.loop = Repetir A–B (L)
+player.go_a = Ir a A (Inicio)
+player.go_b = Ir a B (Fin)
+player.prev_frame = Fotograma anterior (←, Mayús+← = 1 s)
+player.next_frame = Fotograma siguiente (→, Mayús+→ = 1 s)
+timeline.help = Arrastra los tiradores A y B para elegir el tramo · clic en la línea para moverte · I / O fijan A y B en el cabezal
+
+# ---------- Mezclador de audio ----------
+mixer.title = Pistas de audio
+mixer.merge = Unir todas en una sola pista
+mixer.merge_hint = El archivo tendrá una sola pista con todas mezcladas (útil para redes sociales)
+mixer.reset = Restablecer audio
+mixer.track = Pista {n}
+mixer.uncheck_hint = Desmarca para quitar esta pista del archivo exportado
+mixer.mute = Silenciar esta pista
+mixer.muted = Silenciada: clic para volver a oírla
+mixer.volume_hint = Volumen de la pista (100 % = original)
+mixer.anim_no_audio = Los GIF y WebP animados no tienen sonido: el audio no se exporta.
+mixer.no_tracks_video = Sin pistas marcadas: el video se exportará sin sonido.
+channel.mono = Mono
+channel.left = Izq.
+channel.right = Der.
+channel.front_left = Del. izq.
+channel.front_right = Del. der.
+channel.center = Centro
+channel.lfe = Graves
+channel.back_left = Tras. izq.
+channel.back_right = Tras. der.
+channel.side_left = Lat. izq.
+channel.side_right = Lat. der.
+channel.n = Canal {n}
+
+# ---------- Presets ----------
+section.presets = Presets
+presets.mine = Mis presets
+presets.delete = Eliminar «{name}»
+presets.save_current = Guardar ajustes actuales como preset…
+presets.name_hint = Nombre del preset
+presets.save_help = Guarda tamaño, encuadre, compresión y formato. El tramo A–B no se guarda.
+presets.saved = Preset «{name}» guardado.
+presets.updated = Preset «{name}» actualizado.
+presets.deleted = Preset «{name}» eliminado.
+presets.read_error = No se pudo leer {path}: {error}
+presets.save_error = No se pudo guardar {path}: {error}
+preset.none = Sin cambios
+preset.none_video_hint = Corte rápido: mismo formato, tamaño y calidad que el original
+preset.none_audio_hint = Corte rápido sin recomprimir
+preset.discord = Discord · 10 MB
+preset.discord_hint = 720p y tamaño final de 10 MB, el límite de Discord sin Nitro
+preset.whatsapp = WhatsApp
+preset.whatsapp_hint = 720p con calidad equilibrada: se ve bien en el móvil y pesa poco
+preset.vertical = Vertical 9:16
+preset.vertical_hint = Recorte vertical centrado para TikTok, Reels y Shorts
+preset.archive = Archivo de alta calidad
+preset.archive_hint = H.265 lento y en alta calidad: para guardar, no para compartir
+preset.gif_chat = GIF para chat
+preset.gif_chat_hint = GIF animado de 480p a 15 fps
+preset.sticker = Sticker WebP
+preset.sticker_hint = WebP animado cuadrado de 320 px, muy liviano
+preset.voice = Voz · liviano
+preset.voice_hint = 64 kb/s: suficiente para voz, notas o podcasts
+preset.music = Música
+preset.music_hint = 192 kb/s: buena calidad para música
+preset.web = Web liviana
+preset.web_hint = WebP al 80 %: mucho más liviano que PNG o JPG
+preset.jpg_share = JPG para compartir
+preset.jpg_share_hint = JPG al 85 % y a la mitad de tamaño
+preset.png = PNG sin pérdida
+preset.png_hint = Máxima calidad, archivo más pesado
+
+# ---------- Formato de salida y GIF / WebP animado ----------
+section.output_format = Formato de salida
+format.video = Video
+format.video_hint = MP4/MKV con sonido
+format.gif = GIF animado
+format.gif_hint = Funciona en todas partes, sin sonido
+format.webp = WebP animado
+format.webp_hint = Mucho más liviano y con más colores que el GIF, pero no todas las apps lo aceptan
+anim.gif_options = Opciones del GIF
+anim.webp_options = Opciones del WebP
+anim.auto_res = Bajé la resolución a 480p: una animación grande pesa muchísimo.
+anim.fps = Fotogramas por segundo
+anim.fps_hint = Menos fotogramas = archivo más liviano, pero el movimiento se ve más entrecortado. 15 fps es lo habitual.
+anim.colors = Colores
+anim.dither = Tramado (degradados más suaves)
+anim.dither_hint = Mezcla puntos de colores para imitar los que faltan. Desactívalo en dibujos o capturas de pantalla para un archivo más liviano.
+anim.loop = Repetir en bucle
+anim.long_warn = Tramo de {secs} s: las animaciones largas pesan mucho. Acórtalo con A y B.
+anim.res_warn = Resolución muy alta para una animación: pesará mucho.
+
+# ---------- Tamaño y encuadre ----------
+section.frame = Tamaño y encuadre
+frame.output_res = Resolución de salida
+frame.original = Original
+frame.custom = Personalizada
+frame.keep_ratio = Mantener proporción
+frame.output = Salida: {w} × {h}
+frame.original_size = (original {w} × {h})
+frame.upscale_warn = Más grande que el encuadre: se amplía y no gana detalle.
+frame.ratio_warn = La proporción no coincide: la imagen se verá deformada.
+frame.cropped = Encuadre recortado ({aspect})
+frame.remove_crop = Quitar recorte
+frame.drag_to_move = Arrastra el recuadro en el preview para moverlo.
+frame.crop = Recortar el encuadre
+frame.crop_off_hint = Actívalo para elegir qué parte de la imagen se conserva.
+frame.snap = Imán al centro
+frame.snap_hint = Al arrastrar el recuadro, se pega a los ejes centrales y a los bordes de la imagen
+frame.center = Centrar
+frame.center_hint = Centra el recuadro sin cambiar su tamaño
+frame.width = Ancho
+frame.height = Alto
+frame.crop_help = Arrastra las esquinas o los bordes del recuadro en el preview; arrastra el interior para moverlo.
+aspect.free = Libre
+aspect.free_hint = Sin proporción fija
+aspect.original_hint = La misma proporción que el original
+aspect.16x9_hint = Horizontal: YouTube, pantallas
+aspect.9x16_hint = Vertical: TikTok, Reels, Shorts
+aspect.1x1_hint = Cuadrado
+aspect.4x3_hint = Clásico
+aspect.4x5_hint = Vertical para publicaciones de Instagram
+
+# ---------- Compresión ----------
+section.compression = Compresión
+comp.by_quality = Por calidad
+comp.by_size = Por tamaño final
+comp.discord_hint = Límite de Discord sin Nitro
+comp.fast_video = Modo rápido: el video se copia tal cual, con el mismo peso. Elige una opción para recomprimir.
+comp.low_bitrate = Solo {kbps} kb/s para el video: puede verse borroso. Baja la resolución o acorta el tramo.
+comp.two_pass = Video a {kbps} kb/s, en dos pasadas para acertar el tamaño.
+comp.codec = Códec
+comp.speed = Velocidad de compresión
+comp.audio = Audio
+comp.copy_original = Copiar original
+comp.copy_original_hint = No toca el audio
+comp.mix_no_copy = Con cambios en el mezclador el audio no se puede copiar: se guarda en AAC a 192 kb/s.
+section.audio_compression = Compresión de audio
+comp.lossless = {ext} es un formato sin pérdida: no tiene ajuste de compresión.
+comp.fast_audio = Modo rápido: el audio se copia tal cual. Elige un bitrate para recomprimir.
+comp.auto_high = Automática (alta)
+comp.audio_hint = Menos kb/s = archivo más pequeño. 128 kb/s suele bastar para voz y música en el móvil.
+section.image_quality = Calidad de imagen
+comp.image_hint = Menos calidad = archivo más pequeño. Entre 75 y 90 casi no se nota la diferencia.
+section.convert_to = Convertir a
+quality.max = Máxima
+quality.high = Alta
+quality.balanced = Equilibrada
+quality.small = Pequeña
+quality.tiny = Mínima
+quality.max_hint = Casi idéntico al original; archivo grande
+quality.high_hint = Muy buena calidad; recomendado
+quality.balanced_hint = Buena calidad y bastante más ligero
+quality.small_hint = Para compartir en chats; se nota algo de pérdida
+quality.tiny_hint = Lo más ligero posible; pérdida visible
+speed.fast = Rápida
+speed.normal = Normal
+speed.slow = Lenta (archivo más pequeño)
+codec.h264 = H.264 (compatible con todo)
+codec.h265 = H.265 (≈40 % más pequeño, menos compatible)
+image_format.png = PNG (sin pérdida)
+image_format.jpg = JPG (fotos, ligero)
+image_format.webp = WebP (web, muy ligero)
+image_format.bmp = BMP (sin compresión)
+
+# ---------- Comando de FFmpeg (modo avanzado) ----------
+section.command = Comando de FFmpeg
+command.two_pass = Dos pasadas: la primera analiza el video y la segunda lo codifica al tamaño pedido.
+
+# ---------- Exportar ----------
+export.save_as = Guardar como:
+export.will_replace = (ya existe, se reemplazará)
+export.change = Cambiar…
+export.export = Exportar
+export.convert = Convertir
+export.create_gif = Crear GIF
+export.create_webp = Crear WebP
+export.size_estimate = Tamaño estimado: ≈ {size}
+export.size_target = Tamaño objetivo: máx. {mb} MB
+export.size_calculating = Calculando tamaño…
+export.done = Listo: {path} ({size})
+export.show_in_folder = Mostrar en la carpeta
+export.cancelled = Exportación cancelada.
+export.same_file = El archivo de salida no puede ser el mismo que el original.
+export.too_short = El recorte es demasiado corto.
+export.no_tracks = No queda ninguna pista de audio: marca al menos una en el mezclador.
+job.nothing = No hay nada que exportar.
+job.no_output = FFmpeg no generó el archivo de salida.
+job.start_failed = No se pudo iniciar ffmpeg: {error}
+job.failed = FFmpeg terminó con un error.
+probe.run_failed = No se pudo ejecutar ffprobe
+probe.unreadable = FFmpeg no puede leer este archivo.
+probe.bad_output = Respuesta de ffprobe no válida
+probe.no_streams = El archivo no tiene video, audio ni imagen que CatCut pueda usar.
+probe.no_duration = No se pudo leer la duración del archivo.
+
+# ---------- Descarga de FFmpeg ----------
+setup.title = Falta FFmpeg
+setup.intro = CatCut usa FFmpeg para leer y exportar los archivos. Se descarga una sola vez y queda en la carpeta bin, junto a CatCut.
+setup.checking = Buscando la versión para {platform}…
+setup.download = Descargar FFmpeg {version} · {size}
+setup.version_for = Versión para {platform}
+setup.progress = {done} de {total}
+setup.installing = Comprobando y extrayendo…
+setup.unsupported = Todavía no hay una descarga de FFmpeg para {platform}.
+setup.unsupported_hint = Instálalo con el gestor de paquetes de tu sistema y vuelve a abrir CatCut, o elige la carpeta donde ya lo tienes.
+setup.retry = Reintentar
+setup.have_ffmpeg = ¿Ya tienes FFmpeg?
+setup.choose_folder = Elegir carpeta…
+setup.pick_dir_title = Carpeta con ffmpeg y ffprobe
+setup.dir_missing = Esa carpeta no tiene {ffmpeg} y {ffprobe}.
+setup.license = FFmpeg es software libre ({license}).
+setup.source_code = Código fuente
+setup.not_found = No se encontró FFmpeg. Instálalo o coloca ffmpeg.exe y ffprobe.exe junto a CatCut.
+setup.cancelled = Descarga cancelada.
+setup.install_failed = No se pudo instalar FFmpeg: {error}.
+setup.manifest_failed = No se pudo leer qué versión descargar: {error}.
+setup.err_bundled_manifest = el manifiesto incluido no tiene el formato esperado
+setup.err_manifest = el manifiesto no tiene el formato esperado
+setup.err_no_dir = no hay ninguna carpeta donde se pueda guardar FFmpeg
+setup.err_hash = el archivo descargado no coincide con la huella del manifiesto (puede estar dañado o alterado)
+setup.err_not_found_after = FFmpeg se extrajo en {dir} pero no se pudo encontrar después
+setup.err_create = no se pudo crear {path}
+setup.err_incomplete = la descarga quedó incompleta ({done} de {expected} bytes)
+setup.err_format = formato de paquete no admitido (se espera .zip o .tar.xz): {url}
+setup.err_zip = el paquete .zip está dañado
+setup.err_tarxz = el paquete .tar.xz está dañado: {error}
+setup.err_missing = el paquete no contiene {file}
