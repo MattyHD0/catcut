@@ -377,11 +377,19 @@ fn input_args(s: &ExportSettings, a: &mut Vec<String>) {
     if s.start > 0.0 {
         add(a, &["-ss", &secs_arg(s.start)]);
     }
+    let full_length = s.start <= 0.0 && s.end >= s.duration_total;
+    let duration = (!full_length).then(|| secs_arg(s.end - s.start));
+    // En GIF/WebP animado la duración limita la entrada: palettegen solo entrega la paleta cuando
+    // su entrada termina, y con -t de salida FFmpeg seguiría decodificando hasta el final del
+    // archivo guardando cada fotograma en memoria (gigas de RAM en videos largos).
+    let limit_input = s.is_anim();
+    if let (true, Some(d)) = (limit_input, &duration) {
+        add(a, &["-t", d]);
+    }
     add(a, &["-i"]);
     a.push(s.input.to_string_lossy().into_owned());
-    let full_length = s.start <= 0.0 && s.end >= s.duration_total;
-    if !full_length {
-        add(a, &["-t", &secs_arg(s.end - s.start)]);
+    if let (false, Some(d)) = (limit_input, &duration) {
+        add(a, &["-t", d]);
     }
 }
 
@@ -721,7 +729,7 @@ mod tests {
         assert_eq!(cmds.len(), 1);
         assert_eq!(
             cmds[0].join(" "),
-            "-ss 5.000 -i in.mp4 -t 7.500 -map 0:v:0 -vf fps=15,scale=480:270:flags=lanczos,split[s0][s1];\
+            "-ss 5.000 -t 7.500 -i in.mp4 -map 0:v:0 -vf fps=15,scale=480:270:flags=lanczos,split[s0][s1];\
              [s0]palettegen=max_colors=128:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle \
              -an -loop 0 out.gif"
         );
