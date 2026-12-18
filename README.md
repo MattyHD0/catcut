@@ -37,8 +37,9 @@ cargo test -- --include-ignored  # also real exports with FFmpeg (needs samples/
 
 `.github/workflows/release.yml` builds CatCut on GitHub Actions for Windows x64, Linux x64 and macOS (Apple Silicon and Intel):
 
-- **Publishing a release** on GitHub (Releases → Draft a new release → Publish) runs the tests, builds every platform and attaches `catcut-v<version>-<platform>.zip` (Windows) or `.tar.gz` (Linux, macOS) to that release.
-- **Run workflow** on the Actions tab builds the same packages and leaves them as downloadable artifacts, without touching any release.
+- **Publishing a release** on GitHub (Releases → Draft a new release → Publish) runs the tests, builds every platform and attaches the bare executable, `catcut-v<version>-<platform>.exe` (Windows) or `catcut-v<version>-<platform>` (Linux, macOS), to that release. On Linux and macOS, mark it as executable after downloading (`chmod +x`).
+- **Pushing a tag** `v<version>` does the same and also creates the release, with notes generated from the commits.
+- **Run workflow** on the Actions tab builds the same executables and leaves them as downloadable artifacts, without touching any release.
 
 ### Versioning
 
@@ -48,7 +49,7 @@ To publish a new version:
 
 1. Bump `version` in `Cargo.toml`: MAJOR for incompatible changes (for example to saved presets or settings), MINOR for new features, PATCH for fixes.
 2. Commit and push it.
-3. Create a release whose tag is that version with a `v` in front (`1.2.3` → `v1.2.3`).
+3. Push a tag that is that version with a `v` in front (`1.2.3` → `v1.2.3`): `git tag -a v1.2.3 -m "CatCut v1.2.3"` and `git push origin v1.2.3`. Creating a release with that tag on GitHub works too.
 
 If the tag doesn't match `Cargo.toml`, the workflow fails before building anything.
 

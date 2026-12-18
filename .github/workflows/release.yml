@@ -1,14 +1,14 @@
-# Builds CatCut for every platform and attaches the packages to the GitHub release.
+# Builds CatCut for every platform and attaches the executables to the GitHub release.
 #
 # The version lives only in Cargo.toml (semantic versioning, X.Y.Z). A release's tag must be
 # that version with a "v" in front (Cargo.toml 1.2.3 → tag v1.2.3), or the workflow fails
 # before building anything.
 #
 # - Pushing a tag v<version> (git tag v1.2.3 && git push origin v1.2.3) creates the release,
-#   with notes generated from the commits, and uploads the packages to it.
+#   with notes generated from the commits, and uploads the executables to it.
 # - Publishing a release (Releases → Draft a new release → Publish) builds it and uploads
-#   catcut-v<version>-<platform>.zip / .tar.gz to that release.
-# - "Run workflow" on the Actions tab builds the same packages as downloadable artifacts only.
+#   catcut-v<version>-<platform>(.exe) to that release: the bare executable, not an archive.
+# - "Run workflow" on the Actions tab builds the same executables as downloadable artifacts only.
 
 name: Release
 
@@ -126,18 +126,16 @@ jobs:
         id: package
         shell: bash
         run: |
+          # Only the executable, without an archive: it's a single portable file.
           name="catcut-v${{ needs.version.outputs.version }}-${{ matrix.platform }}"
-          mkdir -p "package/$name"
-          cp README.md "package/$name/"
+          mkdir -p package
           if [ "$RUNNER_OS" = "Windows" ]; then
-            cp "target/${{ matrix.target }}/release/catcut.exe" "package/$name/"
-            file="$name.zip"
-            (cd package && 7z a -tzip "$file" "$name" > /dev/null)
+            file="$name.exe"
+            cp "target/${{ matrix.target }}/release/catcut.exe" "package/$file"
           else
-            cp "target/${{ matrix.target }}/release/catcut" "package/$name/"
-            chmod +x "package/$name/catcut"
-            file="$name.tar.gz"
-            tar -czf "package/$file" -C package "$name"
+            file="$name"
+            cp "target/${{ matrix.target }}/release/catcut" "package/$file"
+            chmod +x "package/$file"
           fi
           echo "file=package/$file" >> "$GITHUB_OUTPUT"
 
