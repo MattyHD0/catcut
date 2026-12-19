@@ -1,8 +1,9 @@
 //! Preferencias de la app (idioma, modo avanzado, carpeta de FFmpeg) en `catcut_config.json`.
 //!
-//! La app es portable: los archivos de preferencias van junto al ejecutable. Si esa carpeta no se
-//! puede escribir (Archivos de programa, una app de macOS de solo lectura…), se usan los de la
-//! carpeta de datos del usuario, para que lo elegido se recuerde igual.
+//! Los archivos de preferencias van en la carpeta de configuración del usuario: `%APPDATA%\CatCut`
+//! en Windows, `~/.config/catcut` (o `$XDG_CONFIG_HOME/catcut`) en Linux y
+//! `~/Library/Application Support/CatCut` en macOS. Los que versiones anteriores dejaron junto al
+//! ejecutable o en la carpeta de datos se mueven ahí la primera vez que se leen.
 
 use std::path::PathBuf;
 
@@ -23,37 +24,51 @@ pub struct Config {
     pub language: Option<String>,
 }
 
-/// Rutas posibles de un archivo de preferencias, en orden: junto al ejecutable y en la carpeta
-/// de datos del usuario.
-fn candidates(name: &str) -> Vec<PathBuf> {
+/// Carpeta de configuración del usuario para CatCut.
+pub fn user_config_dir() -> Option<PathBuf> {
+    let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+    Some(if cfg!(windows) {
+        var("APPDATA")?.join("CatCut")
+    } else if cfg!(target_os = "macos") {
+        var("HOME")?.join("Library/Application Support/CatCut")
+    } else {
+        var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|h| h.join(".config")))?.join("catcut")
+    })
+}
+
+/// Dónde guardaban este archivo las versiones anteriores: junto al ejecutable y en la carpeta de datos.
+fn legacy_paths(name: &str) -> Vec<PathBuf> {
     [ffmpeg::exe_dir(), ffmpeg::user_data_dir()].into_iter().flatten().map(|d| d.join(name)).collect()
 }
 
-/// Archivo de preferencias que existe (el primero de `candidates`), si hay alguno.
+/// Archivo de preferencias, si existe. Si solo está en un lugar antiguo, lo mueve a la carpeta de
+/// configuración (si no se puede, lo lee desde donde está).
 pub fn existing(name: &str) -> Option<PathBuf> {
-    candidates(name).into_iter().find(|p| p.is_file())
+    let path = user_config_dir()?.join(name);
+    if path.is_file() {
+        return Some(path);
+    }
+    let old = legacy_paths(name).into_iter().find(|p| p.is_file())?;
+    let moved = path.parent().is_some_and(|d| std::fs::create_dir_all(d).is_ok()) && std::fs::copy(&old, &path).is_ok();
+    if moved {
+        let _ = std::fs::remove_file(&old);
+        Some(path)
+    } else {
+        Some(old)
+    }
 }
 
-/// Guarda un archivo de preferencias donde se pueda: primero junto al ejecutable y, si falla,
-/// en la carpeta de datos del usuario. Devuelve dónde quedó.
+/// Guarda un archivo de preferencias en la carpeta de configuración. Devuelve dónde quedó.
 pub fn write(name: &str, text: &str) -> std::io::Result<PathBuf> {
-    let mut last = std::io::Error::new(std::io::ErrorKind::NotFound, "no folder");
-    for path in candidates(name) {
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        match std::fs::write(&path, text) {
-            Ok(()) => {
-                // Un archivo viejo en un lugar anterior de la lista taparía al nuevo al leer.
-                for older in candidates(name).into_iter().take_while(|p| *p != path) {
-                    let _ = std::fs::remove_file(older);
-                }
-                return Ok(path);
-            }
-            Err(e) => last = e,
-        }
+    let dir = user_config_dir().ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no config folder"))?;
+    std::fs::create_dir_all(&dir)?;
+    let path = dir.join(name);
+    std::fs::write(&path, text)?;
+    // Una copia vieja en un lugar antiguo ya no hace falta.
+    for old in legacy_paths(name) {
+        let _ = std::fs::remove_file(old);
     }
-    Err(last)
+    Ok(path)
 }
 
 /// Lee las preferencias. Si no hay archivo o no se entiende, se usan las de fábrica.

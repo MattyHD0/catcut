@@ -85,7 +85,7 @@ Messages have a fixed space reserved, so the interface doesn't shift when they a
 
 ## Settings
 
-The language, simple/advanced mode and FFmpeg folder are saved in `catcut_config.json`, and your own presets in `catcut_presets.json`. Both live next to the executable, so the app stays portable. If that folder isn't writable (for example in Program Files, or a read-only macOS app), they're saved in the user's data folder instead (`%LOCALAPPDATA%\CatCut`, `~/Library/Application Support/CatCut` or `~/.local/share/catcut`).
+The language, simple/advanced mode and FFmpeg folder are saved in `catcut_config.json`, and your own presets in `catcut_presets.json`. Both live in the user's config folder: `%APPDATA%\CatCut` on Windows, `~/.config/catcut` (or `$XDG_CONFIG_HOME/catcut`) on Linux and `~/Library/Application Support/CatCut` on macOS. Files left next to the executable by older versions are moved there automatically.
 
 ## Languages
 
