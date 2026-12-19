@@ -4,8 +4,9 @@
 # that version with a "v" in front (Cargo.toml 1.2.3 → tag v1.2.3), or the workflow fails
 # before building anything.
 #
-# - Pushing a tag v<version> (git tag v1.2.3 && git push origin v1.2.3) creates the release,
-#   with notes generated from the commits, and uploads the executables to it.
+# - Pushing a tag v<version> (git tag v1.2.3 && git push origin v1.2.3) creates the release
+#   and uploads the executables to it. Its notes are release-notes/v<version>.md, if that file
+#   exists, followed by the notes GitHub generates from the commits.
 # - Publishing a release (Releases → Draft a new release → Publish) builds it and uploads
 #   catcut-v<version>-<platform>(.exe) to that release: the bare executable, not an archive.
 # - "Run workflow" on the Actions tab builds the same executables as downloadable artifacts only.
@@ -69,7 +70,11 @@ jobs:
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release $TAG already exists."
           else
-            gh release create "$TAG" --verify-tag --title "CatCut $TAG" --generate-notes
+            notes=()
+            if [ -f "release-notes/$TAG.md" ]; then
+              notes=(--notes-file "release-notes/$TAG.md")
+            fi
+            gh release create "$TAG" --verify-tag --title "CatCut $TAG" "${notes[@]}" --generate-notes
           fi
 
   build:
