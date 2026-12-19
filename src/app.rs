@@ -897,21 +897,8 @@ impl CatCutApp {
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        // Primero la parte derecha (modo avanzado e idioma); el nombre del archivo ocupa lo que sobre y se recorta con "…".
         ui.horizontal(|ui| {
-            ui.add_space(4.0);
-            ui.label(RichText::new("CatCut").strong().size(18.0));
-            // Versión de Cargo.toml: la única fuente; los tags de release deben coincidir (vX.Y.Z).
-            ui.weak(concat!("v", env!("CARGO_PKG_VERSION")));
-            ui.separator();
-            if ui.button((icons::img(icons::folder_open(), 16.0), RichText::new(tr!("top.open_file")).size(15.0))).clicked() {
-                self.pick_file(&ctx);
-            }
-            if let Some(s) = &self.session {
-                ui.label(RichText::new(s.info.file_name()).strong());
-                ui.label(RichText::new(s.info.kind.label()).color(COLOR_A_B));
-            } else {
-                ui.weak(tr!("top.or_drop"));
-            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add_space(6.0);
                 let hint = tr!("top.advanced_hint");
@@ -927,8 +914,38 @@ impl CatCutApp {
                 }
                 ui.add_space(12.0);
                 self.language_picker(ui);
+                ui.add_space(12.0);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| self.top_bar_left(ui, &ctx));
             });
         });
+    }
+
+    /// Logo, versión, "Abrir archivo" y el nombre del archivo abierto (recortado si no cabe).
+    fn top_bar_left(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.add_space(4.0);
+        ui.label(RichText::new("CatCut").strong().size(18.0));
+        // Versión de Cargo.toml: la única fuente; los tags de release deben coincidir (vX.Y.Z).
+        ui.weak(concat!("v", env!("CARGO_PKG_VERSION")));
+        ui.separator();
+        if ui.button((icons::img(icons::folder_open(), 16.0), RichText::new(tr!("top.open_file")).size(15.0))).clicked() {
+            self.pick_file(ctx);
+        }
+        if let Some(s) = &self.session {
+            let kind = s.info.kind.label();
+            // Se reserva el ancho del tipo de archivo para que el nombre no lo tape.
+            let spacing = ui.spacing().item_spacing.x;
+            let font = egui::TextStyle::Body.resolve(ui.style());
+            let kind_w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(kind.to_string(), font, Color32::WHITE).size().x);
+            let max_w = (ui.available_width() - kind_w - 2.0 * spacing).max(0.0);
+            let name = s.info.file_name();
+            ui.scope(|ui| {
+                ui.set_max_width(max_w);
+                ui.add(egui::Label::new(RichText::new(name.clone()).strong()).truncate()).on_hover_text(name);
+            });
+            ui.label(RichText::new(kind).color(COLOR_A_B));
+        } else {
+            ui.add(egui::Label::new(RichText::new(tr!("top.or_drop")).weak()).truncate());
+        }
     }
 
     /// Lista de idiomas (los incluidos y los `.lang` de la carpeta `lang` junto al ejecutable).
@@ -1071,19 +1088,21 @@ impl CatCutApp {
         let Some(s) = &mut self.session else { return };
         ui.add_space(4.0);
         // Primero la parte derecha (botón y tamaño); la ruta ocupa solo lo que sobre y se recorta con "…".
+        let mut change_right = None;
         ui.horizontal(|ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 Self::export_actions(s, ui, &ctx);
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    Self::export_destination(s, ui);
+                    change_right = Some(Self::export_destination(s, ui));
                 });
             });
         });
-        Self::export_result_row(s, ui);
+        Self::export_result_row(s, ui, change_right);
     }
 
     /// "Guardar como: <ruta>" con la ruta recortada con "…" si no cabe, más el botón para cambiarla.
-    fn export_destination(s: &mut Session, ui: &mut egui::Ui) {
+    /// Devuelve el borde derecho del botón "Cambiar…", para alinear con él la fila del resultado.
+    fn export_destination(s: &mut Session, ui: &mut egui::Ui) -> f32 {
         let out = s.output_path();
         let full = out.display().to_string();
         let will_replace = out.exists() && s.job.is_none();
@@ -1106,7 +1125,9 @@ impl CatCutApp {
         if will_replace {
             ui.label(RichText::new(tr!("export.will_replace")).color(ORANGE));
         }
-        if ui.add_enabled(s.job.is_none(), egui::Button::new(tr!("export.change"))).clicked() {
+        let change = ui.add_enabled(s.job.is_none(), egui::Button::new(tr!("export.change")));
+        let change_right = change.rect.right();
+        if change.clicked() {
             let name = out.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             if let Some(p) = rfd::FileDialog::new().set_directory(&s.out_dir).set_file_name(name).save_file() {
                 if let Some(dir) = p.parent() {
@@ -1133,6 +1154,7 @@ impl CatCutApp {
                 }
             }
         }
+        change_right
     }
 
     /// Parte derecha de la barra (en un layout derecha-a-izquierda): exportar + tamaño, o progreso + cancelar.
@@ -1169,7 +1191,8 @@ impl CatCutApp {
         }
     }
 
-    fn export_result_row(s: &mut Session, ui: &mut egui::Ui) {
+    /// `align_right`: borde derecho del botón "Cambiar…"; "Mostrar en carpeta" termina en el mismo lugar.
+    fn export_result_row(s: &mut Session, ui: &mut egui::Ui, align_right: Option<f32>) {
         // La fila del resultado siempre ocupa su lugar, para que el preview no cambie de tamaño al exportar.
         ui.horizontal(|ui| {
             ui.set_min_height(ui.spacing().interact_size.y);
@@ -1177,7 +1200,19 @@ impl CatCutApp {
                 Some(Ok(path)) => {
                     let path = path.clone();
                     let size = std::fs::metadata(&path).map(|m| fmt_bytes(m.len())).unwrap_or_default();
-                    ui.label(RichText::new(tr!("export.done", path = path.display(), size = size)).color(Color32::from_rgb(120, 220, 140)));
+                    let text = tr!("export.done", path = path.display(), size = size);
+                    // El texto ocupa el ancho fijo hasta el botón (recortado con "…"), así el botón queda bajo "Cambiar…".
+                    let spacing = ui.spacing().item_spacing.x;
+                    let font = egui::TextStyle::Button.resolve(ui.style());
+                    let button_w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(tr!("export.show_in_folder").to_string(), font, Color32::WHITE).size().x)
+                        + 2.0 * ui.spacing().button_padding.x;
+                    let right = align_right.unwrap_or(ui.max_rect().right()).min(ui.max_rect().right());
+                    let text_w = (right - ui.cursor().left() - button_w - spacing).max(0.0);
+                    ui.allocate_ui_with_layout(egui::vec2(text_w, ui.spacing().interact_size.y), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.set_min_width(text_w);
+                        ui.add(egui::Label::new(RichText::new(text).color(Color32::from_rgb(120, 220, 140))).truncate())
+                            .on_hover_text(path.display().to_string());
+                    });
                     if ui.button(tr!("export.show_in_folder")).clicked() {
                         reveal_in_folder(&path);
                     }
