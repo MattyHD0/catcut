@@ -983,8 +983,8 @@ impl CatCutApp {
                 ui.add_space(8.0);
                 ui.label(RichText::new(tr!("update.notes")).strong());
                 egui::Frame::group(ui.style()).show(ui, |ui| {
-                    egui::ScrollArea::vertical().max_height(220.0).auto_shrink([false, true]).show(ui, |ui| {
-                        ui.add(egui::Label::new(release.notes.as_str()).wrap());
+                    egui::ScrollArea::vertical().max_height(260.0).auto_shrink([false, true]).show(ui, |ui| {
+                        egui_commonmark::CommonMarkViewer::new().show(ui, &mut self.updater.notes_cache, &release.notes);
                     });
                 });
             }

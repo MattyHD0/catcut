@@ -61,6 +61,8 @@ pub struct Updater {
     pub dismissed: bool,
     /// Ventana de la actualización abierta.
     pub dialog_open: bool,
+    /// Estado del visor de Markdown de las notas.
+    pub notes_cache: egui_commonmark::CommonMarkCache,
 }
 
 impl Updater {
@@ -78,7 +80,7 @@ impl Updater {
                 }
             });
         }
-        Self { state, cancel: Arc::new(AtomicBool::new(false)), dismissed: false, dialog_open: false }
+        Self { state, cancel: Arc::new(AtomicBool::new(false)), dismissed: false, dialog_open: false, notes_cache: Default::default() }
     }
 
     pub fn state(&self) -> State {
@@ -184,7 +186,7 @@ fn pick_release(api: ApiRelease, current: &str, platform: &str) -> Option<Releas
     let page = if api.html_url.starts_with("https://github.com/") { api.html_url } else { RELEASES_PAGE.into() };
     Some(Release {
         version,
-        notes: api.body.unwrap_or_default().trim().to_string(),
+        notes: linkify(api.body.unwrap_or_default().trim()),
         page,
         asset: Asset {
             name: asset.name,
@@ -193,6 +195,31 @@ fn pick_release(api: ApiRelease, current: &str, platform: &str) -> Option<Releas
             sha256: asset.digest.and_then(|d| d.strip_prefix("sha256:").map(str::to_string)),
         },
     })
+}
+
+/// Convierte las URL sueltas en enlaces (`<url>`): CommonMark solo enlaza las que van entre `<>` o
+/// en `[texto](url)`, y las notas que genera GitHub traen URL sueltas ("Full Changelog: https://…").
+fn linkify(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("https://") {
+        let (before, from) = rest.split_at(i);
+        out.push_str(before);
+        let end = from.find(|c: char| c.is_whitespace() || matches!(c, ')' | ']' | '>' | '"' | '\'')).unwrap_or(from.len());
+        // Un punto o una coma al final son de la frase, no de la URL.
+        let url = from[..end].trim_end_matches(['.', ',', ';', ':', '!', '?']);
+        let quoted = before.ends_with(['(', '<', '[', '"', '\'', '`']);
+        if quoted || url.len() <= "https://".len() {
+            out.push_str(url);
+        } else {
+            out.push('<');
+            out.push_str(url);
+            out.push('>');
+        }
+        rest = &from[url.len()..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Números de una versión X.Y.Z (lo que va después de un "-" o "+" no cuenta).
@@ -326,6 +353,18 @@ mod tests {
 
     fn sample() -> ApiRelease {
         serde_json::from_str(SAMPLE).unwrap()
+    }
+
+    #[test]
+    fn linkify_wraps_only_bare_urls() {
+        assert_eq!(
+            linkify("**Full Changelog**: https://github.com/a/b/compare/v1...v2"),
+            "**Full Changelog**: <https://github.com/a/b/compare/v1...v2>"
+        );
+        assert_eq!(linkify("by @x in https://github.com/a/pull/3."), "by @x in <https://github.com/a/pull/3>.");
+        assert_eq!(linkify("[pr](https://github.com/a/pull/3)"), "[pr](https://github.com/a/pull/3)");
+        assert_eq!(linkify("<https://x.y>"), "<https://x.y>");
+        assert_eq!(linkify("sin enlaces"), "sin enlaces");
     }
 
     #[test]

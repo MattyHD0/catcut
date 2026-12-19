@@ -20,6 +20,7 @@ tar = "0.4.47"
 ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+egui_commonmark = { version = "0.27", default-features = false, features = ["pulldown_cmark"] }
 
 [build-dependencies]
 # Dibujan el ícono desde el SVG y lo incrustan en el .exe.
