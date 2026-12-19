@@ -15,6 +15,7 @@ mod mix;
 mod presets;
 mod setup;
 mod timeline;
+mod update;
 
 /// Ícono de la ventana y de la barra de tareas; build.rs lo dibuja desde assets/app_icon/catcut.svg.
 fn app_icon() -> egui::IconData {

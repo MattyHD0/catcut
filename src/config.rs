@@ -13,7 +13,7 @@ use crate::ffmpeg;
 
 const FILE: &str = "catcut_config.json";
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
     /// Muestra todas las opciones (si no, modo simple).
@@ -22,6 +22,14 @@ pub struct Config {
     pub ffmpeg_dir: Option<PathBuf>,
     /// Código del idioma elegido (`en`, `es`…). `None`: inglés.
     pub language: Option<String>,
+    /// Buscar una versión nueva en GitHub al arrancar.
+    pub check_updates: bool,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self { advanced: false, ffmpeg_dir: None, language: None, check_updates: true }
+    }
 }
 
 /// Carpeta de configuración del usuario para CatCut.

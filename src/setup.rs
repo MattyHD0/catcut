@@ -139,7 +139,7 @@ impl Setup {
     }
 }
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     // Proveedor criptográfico de rustls para HTTPS; si ya está puesto, no pasa nada.
     // rustls lo marca obsoleto porque ring no trae cifrado post-cuántico; para bajar un paquete
     // público y comprobar su huella SHA-256 es suficiente, y evita depender de CMake al compilar.
@@ -200,7 +200,7 @@ fn install(package: &Package, phase: &Mutex<Phase>, cancel: &AtomicBool, ctx: &e
 
 /// Descarga `url` en `dest` y devuelve la huella SHA-256 en hexadecimal.
 /// `progress` recibe los bytes leídos y devuelve `false` para cancelar.
-fn download(url: &str, dest: &Path, expected: u64, mut progress: impl FnMut(u64) -> bool) -> anyhow::Result<String> {
+pub(crate) fn download(url: &str, dest: &Path, expected: u64, mut progress: impl FnMut(u64) -> bool) -> anyhow::Result<String> {
     let mut resp = agent().get(url).call()?;
     let mut reader = resp.body_mut().with_config().limit(expected.max(1) + 1).reader();
     let mut out = BufWriter::new(File::create(dest).with_context(|| tr!("setup.err_create", path = dest.display()))?);

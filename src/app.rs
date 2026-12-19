@@ -21,6 +21,7 @@ use crate::mix::{self, AudioMix};
 use crate::presets::{self, Preset, PresetData};
 use crate::setup::{self, Phase, Setup};
 use crate::timeline::{self, COLOR_A_B, DragTarget, TimelineEvent, TimelineView};
+use crate::update::{self, Updater};
 
 const PREVIEW_MAX: (u32, u32) = (1280, 720);
 const THUMB_COUNT: usize = 20;
@@ -43,6 +44,8 @@ pub struct CatCutApp {
     setup: Option<Setup>,
     /// Archivo pasado al abrir la app, que se abre en cuanto FFmpeg esté listo.
     pending_open: Option<PathBuf>,
+    /// Búsqueda e instalación de versiones nuevas.
+    updater: Updater,
 }
 
 /// Presets del usuario y el formulario para guardar uno nuevo.
@@ -773,6 +776,7 @@ impl CatCutApp {
         let config = config::load();
         crate::i18n::init(config.language.as_deref());
         ffmpeg::set_custom_dir(config.ffmpeg_dir.clone());
+        let updater = Updater::start(&cc.egui_ctx, config.check_updates);
         let mut app = Self {
             session: None,
             error: None,
@@ -781,6 +785,7 @@ impl CatCutApp {
             audio_out: None,
             setup: None,
             pending_open: None,
+            updater,
         };
         match presets::load_user() {
             Ok(user) => app.presets.user = user,
@@ -914,6 +919,12 @@ impl CatCutApp {
                 }
                 ui.add_space(12.0);
                 self.language_picker(ui);
+                if let Some(release) = self.updater.offered() {
+                    ui.add_space(8.0);
+                    if update_button(ui, &release.version).clicked() {
+                        self.updater.dialog_open = true;
+                    }
+                }
                 ui.add_space(12.0);
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| self.top_bar_left(ui, &ctx));
             });
@@ -945,6 +956,82 @@ impl CatCutApp {
             ui.label(RichText::new(kind).color(COLOR_A_B));
         } else {
             ui.add(egui::Label::new(RichText::new(tr!("top.or_drop")).weak()).truncate());
+        }
+    }
+
+    /// Ventana de la actualización: versiones, novedades y descarga. Cierra la app al terminar.
+    fn update_dialog(&mut self, ctx: &egui::Context) {
+        let state = self.updater.state();
+        if state == update::State::Restart {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            return;
+        }
+        if !self.updater.dialog_open {
+            return;
+        }
+        let Some(release) = self.updater.offered() else {
+            self.updater.dialog_open = false;
+            return;
+        };
+        let exporting = self.session.as_ref().is_some_and(|s| s.job.is_some());
+        let modal = egui::Modal::new(egui::Id::unique("update_dialog")).show(ctx, |ui| {
+            ui.set_width(460.0);
+            ui.heading(tr!("update.title"));
+            ui.add_space(4.0);
+            ui.label(tr!("update.versions", current = update::current_version(), latest = release.version));
+            if !release.notes.is_empty() {
+                ui.add_space(8.0);
+                ui.label(RichText::new(tr!("update.notes")).strong());
+                egui::Frame::group(ui.style()).show(ui, |ui| {
+                    egui::ScrollArea::vertical().max_height(220.0).auto_shrink([false, true]).show(ui, |ui| {
+                        ui.add(egui::Label::new(release.notes.as_str()).wrap());
+                    });
+                });
+            }
+            ui.add_space(8.0);
+            match &state {
+                update::State::Downloading { done, total, .. } => {
+                    ui.label(tr!("update.downloading"));
+                    let frac = if *total > 0 { *done as f32 / *total as f32 } else { 0.0 };
+                    ui.add(egui::ProgressBar::new(frac).text(format!("{} / {}", fmt_bytes(*done), fmt_bytes(*total))));
+                    ui.add_space(6.0);
+                    if ui.button(tr!("common.cancel")).clicked() {
+                        self.updater.cancel();
+                    }
+                }
+                _ => {
+                    if let update::State::Failed { error, .. } = &state {
+                        ui.label(RichText::new(tr!("update.failed", error = error)).color(Color32::from_rgb(255, 110, 110)));
+                        ui.add_space(4.0);
+                    }
+                    if !update::can_self_update() {
+                        ui.weak(tr!("update.dev_build"));
+                    } else if exporting {
+                        ui.label(RichText::new(tr!("update.busy")).color(ORANGE));
+                    } else {
+                        ui.weak(tr!("update.restart_note"));
+                    }
+                    ui.add_space(6.0);
+                    ui.horizontal(|ui| {
+                        let can = update::can_self_update() && !exporting;
+                        let install = egui::Button::new(RichText::new(tr!("update.install")).strong().color(Color32::BLACK)).fill(COLOR_A_B);
+                        if ui.add_enabled(can, install).clicked() {
+                            self.updater.install(ctx, release.clone());
+                        }
+                        if ui.button(tr!("update.open_page")).clicked() {
+                            update::open_page(&release.page);
+                        }
+                        if ui.button(tr!("update.later")).clicked() {
+                            self.updater.dismissed = true;
+                            self.updater.dialog_open = false;
+                        }
+                    });
+                }
+            }
+        });
+        // Clic fuera o Escape: se cierra la ventana (la descarga sigue y el botón queda arriba).
+        if modal.should_close() {
+            self.updater.dialog_open = false;
         }
     }
 
@@ -2139,6 +2226,73 @@ fn note_slot(ui: &mut egui::Ui, lines: usize, note: Option<RichText>) {
     }
 }
 
+/// Botón "Actualización disponible" con un brillo que recorre el borde, para que se note.
+fn update_button(ui: &mut egui::Ui, version: &str) -> egui::Response {
+    let text = RichText::new(tr!("update.available")).strong().color(COLOR_A_B);
+    let button = egui::Button::new((icons::tinted(icons::download(), 14.0, COLOR_A_B), text)).corner_radius(4.0);
+    // egui ajusta el margen del botón según el grosor del borde y la "expansión" de cada estado
+    // (normal, mouse encima, pulsado). Con los mismos valores en los tres, el botón no cambia de
+    // tamaño y el brillo queda siempre sobre su contorno; solo el fondo se aclara al pasar el mouse.
+    let response = ui
+        .scope(|ui| {
+            let w = &mut ui.visuals_mut().widgets;
+            for (v, fill) in [(&mut w.inactive, 0.12), (&mut w.hovered, 0.22), (&mut w.active, 0.30)] {
+                v.expansion = 0.0;
+                v.bg_stroke = egui::Stroke::new(1.0, COLOR_A_B.gamma_multiply(0.35));
+                v.weak_bg_fill = COLOR_A_B.gamma_multiply(fill);
+                v.bg_fill = v.weak_bg_fill;
+            }
+            ui.add(button)
+        })
+        .inner
+        .on_hover_text(tr!("update.available_hint", version = version));
+
+    // Tramo brillante que da la vuelta al borde (una vuelta cada 2 s), con la cola desvaneciéndose.
+    let rect = response.rect.shrink(0.5);
+    let perimeter = 2.0 * (rect.width() + rect.height());
+    let point_at = |d: f32| -> egui::Pos2 {
+        let d = d.rem_euclid(perimeter);
+        let (w, h) = (rect.width(), rect.height());
+        if d < w {
+            egui::pos2(rect.left() + d, rect.top())
+        } else if d < w + h {
+            egui::pos2(rect.right(), rect.top() + d - w)
+        } else if d < 2.0 * w + h {
+            egui::pos2(rect.right() - (d - w - h), rect.bottom())
+        } else {
+            egui::pos2(rect.left(), rect.bottom() - (d - 2.0 * w - h))
+        }
+    };
+    let time = ui.input(|i| i.time) as f32;
+    let head = (time / 2.0).fract() * perimeter;
+    let tail = perimeter * 0.35;
+    const STEPS: usize = 40;
+    let painter = ui.painter();
+    for i in 0..STEPS {
+        let t0 = i as f32 / STEPS as f32;
+        let t1 = (i + 1) as f32 / STEPS as f32;
+        let a = point_at(head - tail * (1.0 - t0));
+        let b = point_at(head - tail * (1.0 - t1));
+        // Un segmento que cruza una esquina se parte en dos para no cortarla en diagonal.
+        let corner = [rect.left_top(), rect.right_top(), rect.right_bottom(), rect.left_bottom()]
+            .into_iter()
+            .find(|c| (a.x == c.x || a.y == c.y) && (b.x == c.x || b.y == c.y) && a.x != b.x && a.y != b.y);
+        let color = COLOR_A_B.gamma_multiply(t1 * t1);
+        let stroke = egui::Stroke::new(2.0, color);
+        match corner {
+            Some(c) => {
+                painter.line_segment([a, c], stroke);
+                painter.line_segment([c, b], stroke);
+            }
+            None => {
+                painter.line_segment([a, b], stroke);
+            }
+        }
+    }
+    ui.ctx().request_repaint_after(Duration::from_millis(33));
+    response
+}
+
 /// Interruptor deslizante (encendido / apagado).
 fn toggle_switch(ui: &mut egui::Ui, on: &mut bool) -> egui::Response {
     let size = ui.spacing().interact_size.y * egui::vec2(2.0, 1.0);
@@ -2224,6 +2378,8 @@ impl eframe::App for CatCutApp {
         } else {
             egui::CentralPanel::default().show(ui, |ui| self.empty_state(ui));
         }
+
+        self.update_dialog(&ctx);
 
         // Aviso al arrastrar un archivo sobre la ventana
         if ctx.input(|i| !i.raw.hovered_files.is_empty()) {

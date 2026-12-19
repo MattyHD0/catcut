@@ -305,3 +305,24 @@ setup.err_format = unsupported package format (expected .zip or .tar.xz): {url}
 setup.err_zip = the .zip package is damaged
 setup.err_tarxz = the .tar.xz package is damaged: {error}
 setup.err_missing = the package doesn't contain {file}
+
+# ---------- Updates ----------
+update.available = Update available
+update.available_hint = Version {version} is available: click to see what's new
+update.title = A new version of CatCut is available
+update.versions = You have version {current}; the new one is {latest}.
+update.notes = What's new
+update.install = Update and restart
+update.open_page = View on GitHub
+update.later = Later
+update.downloading = Downloading the update…
+update.restart_note = CatCut will close and open the new version.
+update.busy = Wait for the export to finish to update.
+update.dev_build = Development build: the executable isn't replaced. Download the new version from GitHub.
+update.failed = Couldn't update: {error}
+update.err_dev_build = this is a development build
+update.err_no_exe = CatCut's executable wasn't found
+update.err_download = couldn't download into {path}
+update.err_hash = the download doesn't match GitHub's (different SHA-256)
+update.err_replace = couldn't replace {path}. Download the new version from GitHub
+update.err_restart = it was updated, but the new version couldn't be opened: open it yourself

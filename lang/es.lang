@@ -305,3 +305,24 @@ setup.err_format = formato de paquete no admitido (se espera .zip o .tar.xz): {u
 setup.err_zip = el paquete .zip está dañado
 setup.err_tarxz = el paquete .tar.xz está dañado: {error}
 setup.err_missing = el paquete no contiene {file}
+
+# ---------- Actualizaciones ----------
+update.available = Actualización disponible
+update.available_hint = Versión {version} disponible: haz clic para ver las novedades
+update.title = Hay una versión nueva de CatCut
+update.versions = Tienes la versión {current}; la nueva es la {latest}.
+update.notes = Novedades
+update.install = Actualizar y reiniciar
+update.open_page = Ver en GitHub
+update.later = Más tarde
+update.downloading = Descargando la actualización…
+update.restart_note = CatCut se cerrará y se abrirá la versión nueva.
+update.busy = Espera a que termine la exportación para actualizar.
+update.dev_build = Compilación de desarrollo: no se reemplaza el ejecutable. Descarga la versión nueva desde GitHub.
+update.failed = No se pudo actualizar: {error}
+update.err_dev_build = es una compilación de desarrollo
+update.err_no_exe = no se encontró el ejecutable de CatCut
+update.err_download = no se pudo descargar en {path}
+update.err_hash = la descarga no coincide con la de GitHub (SHA-256 distinto)
+update.err_replace = no se pudo reemplazar {path}. Descarga la versión nueva desde GitHub
+update.err_restart = se actualizó, pero no se pudo abrir la versión nueva: ábrela a mano
