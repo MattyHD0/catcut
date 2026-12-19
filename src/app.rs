@@ -1802,7 +1802,14 @@ fn anim_options(ui: &mut egui::Ui, s: &mut Session) {
 
     let secs = s.b - s.a;
     let (w, h) = s.output_size();
-    let warn = if secs > 15.0 {
+    // El tamaño objetivo no se aplica a un GIF, pero si hay uno (p. ej. del preset) se avisa al pasarlo.
+    let over_limit = match (s.encoding.target, &s.estimate) {
+        (SizeTarget::Megabytes(mb), EstimateState::Done { bytes: Some(b), .. }) if *b as f64 > mb * 1_000_000.0 => Some((mb, *b)),
+        _ => None,
+    };
+    let warn = if let Some((mb, b)) = over_limit {
+        Some(tr!("anim.over_limit", size = crate::ffmpeg::fmt_bytes(b), limit = format!("{mb:.0}")))
+    } else if secs > 15.0 {
         Some(tr!("anim.long_warn", secs = format!("{secs:.0}")))
     } else if w.min(h) > 720 {
         Some(tr!("anim.res_warn").to_string())

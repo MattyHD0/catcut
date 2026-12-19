@@ -67,8 +67,22 @@ pub fn builtins() -> Vec<Preset> {
             tr!("preset.discord_hint"),
             PresetData {
                 resolution: Resolution::Short(720),
-                encoding: Encoding { target: SizeTarget::Megabytes(10.0), audio: AudioBitrate::Kbps(128), ..enc },
+                encoding: Encoding { target: SizeTarget::Megabytes(20.0), audio: AudioBitrate::Kbps(128), ..enc },
                 merge_tracks: true,
+                ..precise.clone()
+            },
+        ),
+        builtin(
+            tr!("preset.discord_banner"),
+            Video,
+            tr!("preset.discord_banner_hint"),
+            PresetData {
+                resolution: Resolution::Custom(680, 240),
+                aspect: Some(Aspect::DiscordBanner),
+                anim_out: Some(AnimFormat::Gif),
+                anim: Anim { fps: 15, colors: 128, ..Anim::default() },
+                // Un GIF no admite tamaño objetivo: el límite solo se usa para avisar si la estimación lo pasa.
+                encoding: Encoding { target: SizeTarget::Megabytes(10.0), ..enc },
                 ..precise.clone()
             },
         ),

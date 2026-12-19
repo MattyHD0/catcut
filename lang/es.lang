@@ -121,8 +121,10 @@ presets.save_error = No se pudo guardar {path}: {error}
 preset.none = Sin cambios
 preset.none_video_hint = Corte rápido: mismo formato, tamaño y calidad que el original
 preset.none_audio_hint = Corte rápido sin recomprimir
-preset.discord = Discord · 10 MB
-preset.discord_hint = 720p y tamaño final de 10 MB, el límite de Discord sin Nitro
+preset.discord = Discord · 20 MB
+preset.discord_hint = 720p y tamaño final de 20 MB
+preset.discord_banner = Discord Banner · GIF
+preset.discord_banner_hint = GIF de 680×240 para el banner de perfil, liviano (15 fps, 128 colores); avisa si pasa de 10 MB
 preset.whatsapp = WhatsApp
 preset.whatsapp_hint = 720p con calidad equilibrada: se ve bien en el móvil y pesa poco
 preset.vertical = Vertical 9:16
@@ -163,6 +165,7 @@ anim.dither_hint = Mezcla puntos de colores para imitar los que faltan. Desactí
 anim.loop = Repetir en bucle
 anim.long_warn = Tramo de {secs} s: las animaciones largas pesan mucho. Acórtalo con A y B.
 anim.res_warn = Resolución muy alta para una animación: pesará mucho.
+anim.over_limit = Pesará unos {size}, más que el límite de {limit} MB. Acorta el tramo o baja los fps o los colores.
 
 # ---------- Tamaño y encuadre ----------
 section.frame = Tamaño y encuadre
