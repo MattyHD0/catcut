@@ -56,8 +56,8 @@ channels.count = {n} channels
 
 # ---------- Trim (A–B) ----------
 section.cut = Trim
-cut.start = Start A
-cut.end = End B
+cut.start = Start
+cut.end = End
 cut.set_here_i = Set here (I)
 cut.set_here_o = Set here (O)
 cut.duration = Duration

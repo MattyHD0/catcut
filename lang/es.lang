@@ -56,8 +56,8 @@ channels.count = {n} canales
 
 # ---------- Recorte (A–B) ----------
 section.cut = Recorte
-cut.start = Inicio A
-cut.end = Final B
+cut.start = Inicio
+cut.end = Final
 cut.set_here_i = Fijar aquí (I)
 cut.set_here_o = Fijar aquí (O)
 cut.duration = Duración
