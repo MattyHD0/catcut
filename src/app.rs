@@ -1070,73 +1070,106 @@ impl CatCutApp {
         let ctx = ui.ctx().clone();
         let Some(s) = &mut self.session else { return };
         ui.add_space(4.0);
+        // Primero la parte derecha (botón y tamaño); la ruta ocupa solo lo que sobre y se recorta con "…".
         ui.horizontal(|ui| {
-            let out = s.output_path();
-            ui.label(tr!("export.save_as"));
-            ui.label(RichText::new(out.display().to_string()).monospace());
-            if out.exists() && s.job.is_none() {
-                ui.label(RichText::new(tr!("export.will_replace")).color(ORANGE));
-            }
-            if ui.add_enabled(s.job.is_none(), egui::Button::new(tr!("export.change"))).clicked() {
-                let name = out.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                if let Some(p) = rfd::FileDialog::new().set_directory(&s.out_dir).set_file_name(name).save_file() {
-                    if let Some(dir) = p.parent() {
-                        s.out_dir = dir.to_path_buf();
-                    }
-                    if let Some(stem) = p.file_stem() {
-                        s.out_stem = stem.to_string_lossy().into_owned();
-                    }
-                    let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-                    match s.info.kind {
-                        MediaKind::Image => {
-                            if let Some(f) = ImageFormat::from_ext(&ext) {
-                                s.image_format = f;
-                            }
-                        }
-                        // Escribir .gif o .webp en el diálogo elige ese formato animado.
-                        MediaKind::Video => match ext.as_str() {
-                            "gif" => s.set_anim_out(Some(AnimFormat::Gif)),
-                            "webp" => s.set_anim_out(Some(AnimFormat::Webp)),
-                            "" => {}
-                            _ => s.set_anim_out(None),
-                        },
-                        MediaKind::Audio => {}
-                    }
-                }
-            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if s.job.is_some() {
-                    if ui.button(tr!("common.cancel")).clicked() {
-                        if let Some(job) = &s.job {
-                            job.cancel();
-                        }
-                    }
-                    ui.add(egui::ProgressBar::new(s.progress).show_percentage().desired_width(220.0));
-                } else {
-                    let label = match (s.info.kind, s.anim_out) {
-                        (MediaKind::Image, _) => tr!("export.convert"),
-                        (_, Some(AnimFormat::Gif)) => tr!("export.create_gif"),
-                        (_, Some(AnimFormat::Webp)) => tr!("export.create_webp"),
-                        _ => tr!("export.export"),
-                    };
-                    let size_text = match s.size_info() {
-                        SizeInfo::Approx(b) => Some(tr!("export.size_estimate", size = fmt_bytes(b))),
-                        SizeInfo::Target(mb) => Some(tr!("export.size_target", mb = format!("{mb:.1}"))),
-                        SizeInfo::Calculating => Some(tr!("export.size_calculating").to_string()),
-                        SizeInfo::Unknown => None,
-                    };
-                    let button = egui::Button::new(RichText::new(label).size(16.0).strong().color(Color32::BLACK))
-                        .fill(COLOR_A_B)
-                        .min_size(egui::vec2(130.0, 32.0));
-                    if ui.add(button).clicked() {
-                        s.start_export(&ctx);
-                    }
-                    if let Some(t) = size_text {
-                        ui.label(RichText::new(t).strong());
-                    }
-                }
+                Self::export_actions(s, ui, &ctx);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    Self::export_destination(s, ui);
+                });
             });
         });
+        Self::export_result_row(s, ui);
+    }
+
+    /// "Guardar como: <ruta>" con la ruta recortada con "…" si no cabe, más el botón para cambiarla.
+    fn export_destination(s: &mut Session, ui: &mut egui::Ui) {
+        let out = s.output_path();
+        let full = out.display().to_string();
+        let will_replace = out.exists() && s.job.is_none();
+        ui.label(tr!("export.save_as"));
+        // Reservar el ancho de lo que va después de la ruta para que nunca quede tapado.
+        let spacing = ui.spacing().item_spacing.x;
+        let measure = |ui: &egui::Ui, text: String, style: egui::TextStyle| {
+            let font = style.resolve(ui.style());
+            ui.ctx().fonts_mut(|f| f.layout_no_wrap(text, font, Color32::WHITE).size().x)
+        };
+        let mut reserve = measure(ui, tr!("export.change").to_string(), egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.x + spacing;
+        if will_replace {
+            reserve += measure(ui, tr!("export.will_replace").to_string(), egui::TextStyle::Body) + spacing;
+        }
+        let max_w = (ui.available_width() - reserve - spacing).max(0.0);
+        ui.scope(|ui| {
+            ui.set_max_width(max_w);
+            ui.add(egui::Label::new(RichText::new(full.clone()).monospace()).truncate()).on_hover_text(full);
+        });
+        if will_replace {
+            ui.label(RichText::new(tr!("export.will_replace")).color(ORANGE));
+        }
+        if ui.add_enabled(s.job.is_none(), egui::Button::new(tr!("export.change"))).clicked() {
+            let name = out.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            if let Some(p) = rfd::FileDialog::new().set_directory(&s.out_dir).set_file_name(name).save_file() {
+                if let Some(dir) = p.parent() {
+                    s.out_dir = dir.to_path_buf();
+                }
+                if let Some(stem) = p.file_stem() {
+                    s.out_stem = stem.to_string_lossy().into_owned();
+                }
+                let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+                match s.info.kind {
+                    MediaKind::Image => {
+                        if let Some(f) = ImageFormat::from_ext(&ext) {
+                            s.image_format = f;
+                        }
+                    }
+                    // Escribir .gif o .webp en el diálogo elige ese formato animado.
+                    MediaKind::Video => match ext.as_str() {
+                        "gif" => s.set_anim_out(Some(AnimFormat::Gif)),
+                        "webp" => s.set_anim_out(Some(AnimFormat::Webp)),
+                        "" => {}
+                        _ => s.set_anim_out(None),
+                    },
+                    MediaKind::Audio => {}
+                }
+            }
+        }
+    }
+
+    /// Parte derecha de la barra (en un layout derecha-a-izquierda): exportar + tamaño, o progreso + cancelar.
+    fn export_actions(s: &mut Session, ui: &mut egui::Ui, ctx: &egui::Context) {
+        if s.job.is_some() {
+            if ui.button(tr!("common.cancel")).clicked() {
+                if let Some(job) = &s.job {
+                    job.cancel();
+                }
+            }
+            ui.add(egui::ProgressBar::new(s.progress).show_percentage().desired_width(220.0));
+        } else {
+            let label = match (s.info.kind, s.anim_out) {
+                (MediaKind::Image, _) => tr!("export.convert"),
+                (_, Some(AnimFormat::Gif)) => tr!("export.create_gif"),
+                (_, Some(AnimFormat::Webp)) => tr!("export.create_webp"),
+                _ => tr!("export.export"),
+            };
+            let size_text = match s.size_info() {
+                SizeInfo::Approx(b) => Some(tr!("export.size_estimate", size = fmt_bytes(b))),
+                SizeInfo::Target(mb) => Some(tr!("export.size_target", mb = format!("{mb:.1}"))),
+                SizeInfo::Calculating => Some(tr!("export.size_calculating").to_string()),
+                SizeInfo::Unknown => None,
+            };
+            let button = egui::Button::new(RichText::new(label).size(16.0).strong().color(Color32::BLACK))
+                .fill(COLOR_A_B)
+                .min_size(egui::vec2(130.0, 32.0));
+            if ui.add(button).clicked() {
+                s.start_export(ctx);
+            }
+            if let Some(t) = size_text {
+                ui.label(RichText::new(t).strong());
+            }
+        }
+    }
+
+    fn export_result_row(s: &mut Session, ui: &mut egui::Ui) {
         // La fila del resultado siempre ocupa su lugar, para que el preview no cambie de tamaño al exportar.
         ui.horizontal(|ui| {
             ui.set_min_height(ui.spacing().interact_size.y);
