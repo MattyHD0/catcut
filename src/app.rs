@@ -2011,8 +2011,16 @@ fn crop_overlay(ui: &mut egui::Ui, s: &mut Session, draw: egui::Rect) {
     }
     if let (Some((h, start, origin)), Some(p)) = (s.crop_drag, response.interact_pointer_pos()) {
         let now = to_src(p);
-        let ratio = s.aspect.ratio(bw, bh);
-        s.crop = geometry::drag(h, start, now.x - origin.x, now.y - origin.y, ratio, bw, bh);
+        // Shift: redimensionar libre, sin proporción. Ctrl: redimensionar desde el centro.
+        let (free, from_center) = ui.input(|i| (i.modifiers.shift, i.modifiers.ctrl));
+        let shift_resize = free && h != Handle::Move;
+        if shift_resize {
+            // El recuadro deja de tener la proporción elegida: pasa a libre.
+            s.aspect = Aspect::Free;
+        }
+        // Sin Shift se conserva la proporción: la elegida o, en modo libre, la que tenía el recuadro.
+        let ratio = if shift_resize { None } else { s.aspect.ratio(bw, bh).or(Some(start.w / start.h)) };
+        s.crop = geometry::drag(h, start, now.x - origin.x, now.y - origin.y, ratio, bw, bh, from_center);
         s.snapped = geometry::Snapped::default();
         if h == Handle::Move && s.snap {
             // Atracción de 10 píxeles de pantalla, sea cual sea el zoom del preview.

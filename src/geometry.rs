@@ -79,10 +79,21 @@ pub enum Aspect {
     R1x1,
     R4x3,
     R4x5,
+    /// Banner de perfil de Discord (680×240).
+    DiscordBanner,
 }
 
 impl Aspect {
-    pub const ALL: [Aspect; 7] = [Self::Free, Self::Original, Self::R16x9, Self::R9x16, Self::R1x1, Self::R4x3, Self::R4x5];
+    pub const ALL: [Aspect; 8] = [
+        Self::Free,
+        Self::Original,
+        Self::R16x9,
+        Self::R9x16,
+        Self::R1x1,
+        Self::R4x3,
+        Self::R4x5,
+        Self::DiscordBanner,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -93,6 +104,7 @@ impl Aspect {
             Self::R1x1 => "1:1",
             Self::R4x3 => "4:3",
             Self::R4x5 => "4:5",
+            Self::DiscordBanner => tr!("aspect.discord_banner"),
         }
     }
 
@@ -105,6 +117,7 @@ impl Aspect {
             Self::R1x1 => tr!("aspect.1x1_hint"),
             Self::R4x3 => tr!("aspect.4x3_hint"),
             Self::R4x5 => tr!("aspect.4x5_hint"),
+            Self::DiscordBanner => tr!("aspect.discord_banner_hint"),
         }
     }
 
@@ -118,6 +131,7 @@ impl Aspect {
             Self::R1x1 => Some(1.0),
             Self::R4x3 => Some(4.0 / 3.0),
             Self::R4x5 => Some(4.0 / 5.0),
+            Self::DiscordBanner => Some(680.0 / 240.0),
         }
     }
 }
@@ -131,7 +145,12 @@ pub fn largest_with_ratio(bw: f32, bh: f32, ratio: f32, center: (f32, f32)) -> C
 }
 
 /// Nuevo rectángulo tras arrastrar `handle` un desplazamiento (dx, dy) desde `start`.
-pub fn drag(handle: Handle, start: CropRect, dx: f32, dy: f32, ratio: Option<f32>, bw: f32, bh: f32) -> CropRect {
+/// Con `from_center` el redimensionado se hace alrededor del centro (Ctrl) en vez del lado opuesto.
+#[allow(clippy::too_many_arguments)]
+pub fn drag(handle: Handle, start: CropRect, dx: f32, dy: f32, ratio: Option<f32>, bw: f32, bh: f32, from_center: bool) -> CropRect {
+    if from_center && handle != Handle::Move {
+        return drag_centered(handle, start, dx, dy, ratio, bw, bh);
+    }
     if handle == Handle::Move {
         return CropRect {
             x: (start.x + dx).clamp(0.0, bw - start.w),
@@ -196,6 +215,55 @@ pub fn drag(handle: Handle, start: CropRect, dx: f32, dy: f32, ratio: Option<f32
         let x = (cx - w / 2.0).clamp(0.0, bw - w);
         CropRect { x, y, w, h }
     }
+}
+
+/// Redimensiona dejando fijo el centro: cada lado se mueve lo mismo que el tirador, en sentido contrario.
+fn drag_centered(handle: Handle, start: CropRect, dx: f32, dy: f32, ratio: Option<f32>, bw: f32, bh: f32) -> CropRect {
+    let (cx, cy) = start.center();
+    // Lo más grande que cabe sin mover el centro.
+    let max_w = 2.0 * cx.min(bw - cx);
+    let max_h = 2.0 * cy.min(bh - cy);
+    let (mut w, mut h) = (start.w, start.h);
+    if handle.west() {
+        w -= 2.0 * dx;
+    }
+    if handle.east() {
+        w += 2.0 * dx;
+    }
+    if handle.north() {
+        h -= 2.0 * dy;
+    }
+    if handle.south() {
+        h += 2.0 * dy;
+    }
+    w = w.max(MIN_SIDE).min(max_w);
+    h = h.max(MIN_SIDE).min(max_h);
+
+    if let Some(r) = ratio {
+        if handle.is_corner() {
+            if h * r < w {
+                w = h * r;
+            } else {
+                h = w / r;
+            }
+        } else if handle.west() || handle.east() {
+            h = w / r;
+            if h > max_h {
+                h = max_h;
+                w = h * r;
+            }
+        } else {
+            w = h * r;
+            if w > max_w {
+                w = max_w;
+                h = w / r;
+            }
+        }
+        if w < MIN_SIDE || h < MIN_SIDE {
+            return start;
+        }
+    }
+    CropRect { x: cx - w / 2.0, y: cy - h / 2.0, w, h }
 }
 
 /// Qué ejes quedaron pegados al centro de la imagen (para dibujar las guías).
@@ -316,16 +384,16 @@ mod tests {
     #[test]
     fn move_stays_inside() {
         let r = CropRect { x: 100.0, y: 100.0, w: 500.0, h: 400.0 };
-        let m = drag(Handle::Move, r, 5000.0, -5000.0, None, BW, BH);
+        let m = drag(Handle::Move, r, 5000.0, -5000.0, None, BW, BH, false);
         assert_eq!((m.x, m.y, m.w, m.h), (1420.0, 0.0, 500.0, 400.0));
     }
 
     #[test]
     fn free_corner_resizes_and_respects_min() {
         let r = CropRect::full(BW, BH);
-        let m = drag(Handle::SE, r, -400.0, -80.0, None, BW, BH);
+        let m = drag(Handle::SE, r, -400.0, -80.0, None, BW, BH, false);
         assert_eq!((m.w, m.h), (1520.0, 1000.0));
-        let tiny = drag(Handle::NW, r, 5000.0, 5000.0, None, BW, BH);
+        let tiny = drag(Handle::NW, r, 5000.0, 5000.0, None, BW, BH, false);
         assert_eq!((tiny.w, tiny.h), (MIN_SIDE, MIN_SIDE));
     }
 
@@ -333,7 +401,7 @@ mod tests {
     fn locked_corner_keeps_ratio_and_opposite_corner() {
         let r = largest_with_ratio(BW, BH, 1.0, (960.0, 540.0)); // 1080×1080 centrado
         assert_eq!((r.x, r.w, r.h), (420.0, 1080.0, 1080.0));
-        let m = drag(Handle::NW, r, 200.0, 50.0, Some(1.0), BW, BH);
+        let m = drag(Handle::NW, r, 200.0, 50.0, Some(1.0), BW, BH, false);
         assert!((m.w - m.h).abs() < 0.01);
         assert_eq!(m.x + m.w, 1500.0);
         assert_eq!(m.y + m.h, 1080.0);
@@ -342,9 +410,34 @@ mod tests {
     #[test]
     fn locked_edge_grows_other_side_but_not_outside() {
         let r = CropRect { x: 800.0, y: 400.0, w: 160.0, h: 90.0 };
-        let m = drag(Handle::E, r, 5000.0, 0.0, Some(16.0 / 9.0), BW, BH);
+        let m = drag(Handle::E, r, 5000.0, 0.0, Some(16.0 / 9.0), BW, BH, false);
         assert!(m.h <= BH && m.y >= 0.0 && m.x + m.w <= BW + 0.01);
         assert!((m.w / m.h - 16.0 / 9.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn ctrl_resize_keeps_center() {
+        let r = CropRect { x: 800.0, y: 400.0, w: 200.0, h: 100.0 };
+        let m = drag(Handle::SE, r, 50.0, 20.0, None, BW, BH, true);
+        assert_eq!((m.w, m.h), (300.0, 140.0));
+        assert_eq!(m.center(), r.center());
+        let e = drag(Handle::W, r, 30.0, 0.0, None, BW, BH, true);
+        assert_eq!((e.w, e.h), (140.0, 100.0));
+        assert_eq!(e.center(), r.center());
+    }
+
+    #[test]
+    fn ctrl_resize_with_ratio_stays_inside() {
+        let r = CropRect { x: 100.0, y: 400.0, w: 160.0, h: 90.0 };
+        let m = drag(Handle::E, r, 5000.0, 0.0, Some(16.0 / 9.0), BW, BH, true);
+        assert_eq!(m.center(), r.center());
+        assert!(m.x >= -0.01 && m.y >= -0.01 && m.x + m.w <= BW + 0.01 && m.y + m.h <= BH + 0.01);
+        assert!((m.w / m.h - 16.0 / 9.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn discord_banner_ratio() {
+        assert_eq!(Aspect::DiscordBanner.ratio(BW, BH), Some(680.0 / 240.0));
     }
 
     #[test]

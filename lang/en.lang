@@ -185,15 +185,17 @@ frame.center = Center
 frame.center_hint = Centers the box without changing its size
 frame.width = Width
 frame.height = Height
-frame.crop_help = Drag the corners or edges of the box in the preview; drag the inside to move it.
+frame.crop_help = Drag the corners or edges of the box in the preview; drag the inside to move it. Shift: resize freely, ignoring the aspect ratio · Ctrl: resize from the center.
 aspect.free = Free
-aspect.free_hint = No fixed aspect ratio
+aspect.free_hint = No preset ratio: the box keeps its own, and Shift changes it while resizing
 aspect.original_hint = Same aspect ratio as the original
 aspect.16x9_hint = Landscape: YouTube, screens
 aspect.9x16_hint = Portrait: TikTok, Reels, Shorts
 aspect.1x1_hint = Square
 aspect.4x3_hint = Classic
 aspect.4x5_hint = Portrait for Instagram posts
+aspect.discord_banner = Discord Banner (680×240)
+aspect.discord_banner_hint = Discord profile banner
 
 # ---------- Compression ----------
 section.compression = Compression

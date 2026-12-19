@@ -185,15 +185,17 @@ frame.center = Centrar
 frame.center_hint = Centra el recuadro sin cambiar su tamaño
 frame.width = Ancho
 frame.height = Alto
-frame.crop_help = Arrastra las esquinas o los bordes del recuadro en el preview; arrastra el interior para moverlo.
+frame.crop_help = Arrastra las esquinas o los bordes del recuadro en el preview; arrastra el interior para moverlo. Shift: redimensionar libre, sin proporción · Ctrl: redimensionar desde el centro.
 aspect.free = Libre
-aspect.free_hint = Sin proporción fija
+aspect.free_hint = Sin proporción predefinida: el recuadro conserva la suya y Shift la cambia al redimensionar
 aspect.original_hint = La misma proporción que el original
 aspect.16x9_hint = Horizontal: YouTube, pantallas
 aspect.9x16_hint = Vertical: TikTok, Reels, Shorts
 aspect.1x1_hint = Cuadrado
 aspect.4x3_hint = Clásico
 aspect.4x5_hint = Vertical para publicaciones de Instagram
+aspect.discord_banner = Discord Banner (680×240)
+aspect.discord_banner_hint = Banner de perfil de Discord
 
 # ---------- Compresión ----------
 section.compression = Compresión
